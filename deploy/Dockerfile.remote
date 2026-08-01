@@ -1,0 +1,12 @@
+# 服务器端构建镜像用 Dockerfile：直接拷贝本地已编译的 amd64 二进制与前端产物
+# 与 Dockerfile.runtime.local 等价，但 apk 源替换为阿里云镜像（服务器到官方 CDN 极慢）
+FROM alpine:3.20
+WORKDIR /app
+RUN adduser -D -H appuser && printf 'https://mirrors.aliyun.com/alpine/v3.20/main\nhttps://mirrors.aliyun.com/alpine/v3.20/community\n' > /etc/apk/repositories && apk add --no-cache tzdata
+COPY app/subscription-server /app/subscription-server
+RUN chmod +x /app/subscription-server
+COPY app/public /app/public
+ENV APP_PORT=8080
+EXPOSE 8080
+USER appuser
+CMD ["/app/subscription-server"]
