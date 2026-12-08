@@ -6,9 +6,11 @@ import (
 	"encoding/base64"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -89,14 +91,29 @@ func (a *App) Register(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) Login(w http.ResponseWriter, r *http.Request) {
 	var q struct{ Username, Password string }
-	read(r, &q)
+	if read(r, &q) != nil || q.Username == "" || q.Password == "" {
+		Err(w, 400, "用户名和密码必填")
+		return
+	}
 	var u models.User
 	var h string
-	if a.DB.QueryRow("select id,username,password_hash,role from users where username=? and deleted=0", q.Username).Scan(&u.ID, &u.Username, &h, &u.Role) != nil || bcrypt.CompareHashAndPassword([]byte(h), []byte(q.Password)) != nil {
+	err := a.DB.QueryRowContext(r.Context(), "select id,username,password_hash,role from users where username=? and deleted=0", q.Username).Scan(&u.ID, &u.Username, &h, &u.Role)
+	// 数据库故障不能当成密码错误，否则会掩盖连接和服务异常。
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("登录查询失败: %v", err)
+		Err(w, 500, "登录服务暂不可用，请稍后重试")
+		return
+	}
+	if errors.Is(err, sql.ErrNoRows) || bcrypt.CompareHashAndPassword([]byte(h), []byte(q.Password)) != nil {
 		Err(w, 401, "用户名或密码错误")
 		return
 	}
-	tok, _ := a.token(u)
+	tok, err := a.token(u)
+	if err != nil {
+		log.Printf("登录令牌生成失败: %v", err)
+		Err(w, 500, "登录服务暂不可用，请稍后重试")
+		return
+	}
 	a.JSON(w, map[string]any{"token": tok, "user": u})
 }
 func (a *App) Me(w http.ResponseWriter, r *http.Request) {
