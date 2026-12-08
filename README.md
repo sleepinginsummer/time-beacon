@@ -12,7 +12,7 @@
 
 ```bash
 cd backend
-export MYSQL_DSN='user:password@tcp(host:3306)/database?parseTime=true&loc=Local'
+export MYSQL_DSN='user:password@tcp(host:3306)/database?parseTime=true&loc=Local&tls=true'
 export JWT_SECRET='dev-secret'
 export APP_BASE_URL='http://localhost:8080'
 # 可选：配置后启用真实邮件发送
@@ -23,6 +23,10 @@ export SMTP_PASSWORD=''
 export SMTP_FROM=''
 go run ./cmd/server
 ```
+
+数据库连接示例启用了 `tls=true`，以支持要求加密连接的 MySQL。运行环境需安装 CA 证书；使用私有 CA 时应配置对应的受信任证书。
+
+线上镜像通过 `deploy/certs` 安装阿里云 RDS 官方根证书（下载入口为 RDS 控制台“下载 CA 证书”）。更新证书时从[官方证书包](https://apsaradb-ca-server.oss-ap-southeast-1.aliyuncs.com/ApsaraDB-CA-Chain.zip)提取自签名根证书，保持每个 `.crt` 文件仅含一张证书，再重新构建镜像。
 
 邮件到期提醒依赖 SMTP 配置；如果不配置 SMTP，系统可以保存通知规则和通知邮箱，但不会发送真实邮件。
 

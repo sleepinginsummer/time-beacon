@@ -36,6 +36,7 @@ COPYFILE_DISABLE=1 tar czf /tmp/time-beacon-app-update.tar.gz app/
 echo "[deploy] 5/6 上传到 $SERVER ..."
 agentsshcli upload --no-cache "$SERVER" /tmp/time-beacon-app-update.tar.gz /opt/time-beacon/time-beacon-app-update.tar.gz
 agentsshcli upload --no-cache "$SERVER" deploy/Dockerfile.remote /opt/time-beacon/Dockerfile.remote
+agentsshcli upload --no-cache --recursive "$SERVER" deploy/certs /opt/time-beacon/deploy/certs
 
 # ---------- 6. 服务器端执行更新（备份 -> 清理 -> 构建 -> 重启 -> 验证） ----------
 echo "[deploy] 6/6 服务器执行更新（备份、重建容器）..."

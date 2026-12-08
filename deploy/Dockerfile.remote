@@ -2,7 +2,10 @@
 # 与 Dockerfile.runtime.local 等价，但 apk 源替换为阿里云镜像（服务器到官方 CDN 极慢）
 FROM alpine:3.20
 WORKDIR /app
-RUN adduser -D -H appuser && printf 'https://mirrors.aliyun.com/alpine/v3.20/main\nhttps://mirrors.aliyun.com/alpine/v3.20/community\n' > /etc/apk/repositories && apk add --no-cache tzdata
+RUN adduser -D -H appuser && printf 'https://mirrors.aliyun.com/alpine/v3.20/main\nhttps://mirrors.aliyun.com/alpine/v3.20/community\n' > /etc/apk/repositories && apk add --no-cache tzdata ca-certificates
+# 阿里云 RDS 使用独立 CA，安装官方根证书以支持 tls=true 的证书校验。
+COPY deploy/certs/ /usr/local/share/ca-certificates/
+RUN update-ca-certificates
 COPY app/subscription-server /app/subscription-server
 RUN chmod +x /app/subscription-server
 COPY app/public /app/public

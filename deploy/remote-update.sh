@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 # 服务器端更新脚本：由 scripts/deploy.sh 通过 agentsshcli --command-file 执行
-# 前提：/opt/time-beacon 下已上传 time-beacon-app-update.tar.gz 与 Dockerfile.remote
+# 前提：/opt/time-beacon 下已上传 time-beacon-app-update.tar.gz 、Dockerfile.remote 与 deploy/certs
 set -euo pipefail
 cd /opt/time-beacon
 
 TS="$(date +%Y%m%d%H%M%S)"
 
-# 1. 备份当前版本（完整副本，可回滚）
-cp -r app "app-update-${TS}"
+# 1. 整体保留旧目录，随后解包到干净目录，避免旧资源混入新版本。
+mv app "app-update-${TS}"
 echo "[deploy] 已备份当前版本 -> app-update-${TS}"
 
-# 2. 清理旧前端产物，避免覆盖式解包导致 assets 残留累积
-# （agentsshcli 黑名单拦截 rm，改用 find -delete；备份已在步骤 1 完成，可回滚）
-find app/public/assets -mindepth 1 -delete 2>/dev/null || true
-
-# 3. 解包新版本（app/subscription-server + app/public）
+# 2. 解包新版本（app/subscription-server + app/public）
 tar xzf time-beacon-app-update.tar.gz
 
 # 4. 构建镜像
