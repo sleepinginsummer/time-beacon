@@ -226,7 +226,8 @@ func (a *App) SubReset(w http.ResponseWriter, r *http.Request) {
 	read(r, &q)
 	var typ string
 	var val int
-	a.DB.QueryRow("select period_type,period_value from subscriptions where id=? and user_id=? and deleted=0", q.ID, userID(r)).Scan(&typ, &val)
+	var prevEnd string
+	a.DB.QueryRow("select period_type,period_value,date_format(end_date,'%Y-%m-%d') from subscriptions where id=? and user_id=? and deleted=0", q.ID, userID(r)).Scan(&typ, &val, &prevEnd)
 	if q.PeriodType != "" {
 		typ = q.PeriodType
 	}
@@ -234,7 +235,13 @@ func (a *App) SubReset(w http.ResponseWriter, r *http.Request) {
 		val = q.PeriodValue
 	}
 	if q.StartDate == "" {
-		q.StartDate = time.Now().Format("2006-01-02")
+		// 默认以上一个周期的结束日期作为新周期开始日期，保证周期连续衔接；上一周期已过期的，从今天重新开始。
+		today := time.Now().Format("2006-01-02")
+		if prevEnd > today {
+			q.StartDate = prevEnd
+		} else {
+			q.StartDate = today
+		}
 	}
 	st, _ := time.Parse("2006-01-02", q.StartDate)
 	if q.EndDate == "" {
