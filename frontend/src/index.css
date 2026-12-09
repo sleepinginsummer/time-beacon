@@ -1850,7 +1850,8 @@ tr[data-expiry-status="expired"] td,
   html, body, #root {
     width: 100%;
     min-width: 0;
-    overflow-x: hidden;
+    /* clip 只裁剪不产生滚动容器；hidden 会让 body/#root 成为 sticky 的参照滚动区，导致页面级吸顶失效 */
+    overflow-x: clip;
   }
   .main {
     width: 100%;
@@ -1971,10 +1972,19 @@ tr[data-expiry-status="expired"] td,
     left: 12px;
     right: 12px;
     transform: none;
-    overflow: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
   .modal.open .panel {
     border-radius: 14px;
+  }
+  /* 弹窗内滚动容器放在 panel 上：.panel 基础样式是 overflow:hidden，
+     若由 .modal.open 直接滚动，sticky 的 panel-head 会被 hidden 祖先困住不吸顶 */
+  .modal.open > .panel {
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 0;
   }
   .modal.open .panel-head {
     position: sticky;
@@ -2609,7 +2619,13 @@ button.metric:focus-visible {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 10px;
+    /* 列表滚动时“订阅列表”标题吸顶；负 margin 抵消 .main 的左右内边距，吸顶时盖满一行 */
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+    margin: 0 -14px 10px;
+    padding: 10px 14px;
   }
   .mobile-list-head h2 {
     margin: 0;
