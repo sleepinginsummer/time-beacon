@@ -24,7 +24,8 @@ mkdir -p app/public
 
 # ---------- 3. 组装前端产物 ----------
 echo "[deploy] 3/6 组装前端产物..."
-rm -rf app/public/assets
+# 整目录重建：cp 覆盖已有文件时会保留旧文件的权限位，旧产物若带 700 会随镜像带进去
+rm -rf app/public
 mkdir -p app/public
 cp -r frontend/dist/* app/public/
 

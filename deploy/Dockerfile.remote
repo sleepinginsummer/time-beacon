@@ -9,6 +9,9 @@ RUN update-ca-certificates
 COPY app/subscription-server /app/subscription-server
 RUN chmod +x /app/subscription-server
 COPY app/public /app/public
+# 本地产物可能带着 700 权限进入镜像，容器内以 appuser 运行会读不到静态文件（FileServer 返回 403）。
+# 这里统一放开只读/目录可进入权限，避免受本地 umask 影响。
+RUN chmod -R a+rX /app
 ENV APP_PORT=8080
 EXPOSE 8080
 USER appuser
